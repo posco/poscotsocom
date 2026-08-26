@@ -1,0 +1,48 @@
+---
+import { formatPerson, isSelf, type Publication } from '../lib/publications';
+
+interface Props {
+  pub: Publication;
+  /** Show the year inline (used on the home page where entries are not grouped by year). */
+  showYear?: boolean;
+}
+const { pub, showYear = false } = Astro.props;
+const primary = pub.links[0]?.href;
+
+const venueBits = [pub.venue];
+if (pub.kind === 'journal') {
+  const vol = [pub.volume, pub.number ? `(${pub.number})` : ''].filter(Boolean).join('');
+  if (vol) venueBits.push(vol);
+  if (pub.pages) venueBits.push(`pp. ${pub.pages}`);
+}
+if (showYear) venueBits.push(String(pub.year));
+---
+
+<li class="pub" data-kind={pub.kind} id={pub.key}>
+  <p class="title">{primary ? <a href={primary}>{pub.title}</a> : pub.title}</p>
+  <p class="authors">
+    {pub.authors.map((a, i) => (
+      <>
+        <span class:list={{ me: isSelf(a) }}>{formatPerson(a)}</span>{i < pub.authors.length - 1 ? ', ' : ''}
+      </>
+    ))}
+  </p>
+  <p class="venue">{venueBits.filter(Boolean).join(', ')}</p>
+  <div class="meta">
+    <span class="tag">{pub.kindLabel}</span>
+    {pub.award && <span class="tag award">🏆 {pub.award}</span>}
+    {pub.links.map((l) => <a href={l.href} rel="noopener">{l.label}</a>)}
+  </div>
+  <div>
+    {pub.abstract && (
+      <details>
+        <summary>Abstract</summary>
+        <p class="abstract">{pub.abstract}</p>
+      </details>
+    )}
+    <details>
+      <summary>BibTeX</summary>
+      <pre><code>{pub.bibtex}</code></pre>
+    </details>
+  </div>
+</li>

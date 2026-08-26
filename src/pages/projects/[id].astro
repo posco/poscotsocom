@@ -1,0 +1,46 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getProjects, period, statusOf } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { id: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+const status = statusOf(project);
+const facts: [string, string | undefined][] = [
+  ['Period', period(project)],
+  ['Funder', d.funder],
+  ['Reference', d.reference],
+  ['Amount', d.amount],
+  ['Role', d.role],
+];
+---
+
+<Base title={d.short ?? d.title} description={d.summary}>
+  <a class="back" href="/projects/">← All projects</a>
+  <h1>{d.title}</h1>
+  <p><span class:list={['status', status]}>{status}</span></p>
+  {d.image && <img src={d.image} alt="" style="border-radius:8px;margin:1rem 0" />}
+  <dl class="facts">
+    {facts.filter(([, v]) => v).map(([k, v]) => (
+      <>
+        <dt>{k}</dt>
+        <dd>{v}</dd>
+      </>
+    ))}
+    {d.link && (
+      <>
+        <dt>Website</dt>
+        <dd><a href={d.link} rel="noopener">{d.link.replace(/^https?:\/\//, '')}</a></dd>
+      </>
+    )}
+  </dl>
+  <div class="prose">
+    <Content />
+  </div>
+</Base>

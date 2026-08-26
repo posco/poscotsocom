@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { getProjects, statusOf } from '../../lib/projects';
+
+const projects = await getProjects();
+const active = projects.filter((p) => statusOf(p) !== 'completed');
+const completed = projects.filter((p) => statusOf(p) === 'completed');
+---
+
+<Base title="Projects" description="Research projects led by Fung Po (Posco) Tso.">
+  <h1>Projects</h1>
+  <p>Funded research projects, mainly supported by EPSRC, Innovate UK and the EU.</p>
+
+  {active.length > 0 && (
+    <>
+      <h2>Current</h2>
+      <ul class="project-grid">{active.map((p) => <ProjectCard project={p} />)}</ul>
+    </>
+  )}
+  {completed.length > 0 && (
+    <>
+      <h2>Completed</h2>
+      <ul class="project-grid">{completed.map((p) => <ProjectCard project={p} />)}</ul>
+    </>
+  )}
+</Base>

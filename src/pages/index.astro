@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import PubItem from '../components/PubItem.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { site } from '../data/site';
+import { getSelectedPublications } from '../lib/publications';
+import { getProjects, statusOf } from '../lib/projects';
+import { Content as About } from '../content/about.md';
+
+const a = site.author;
+const selected = getSelectedPublications();
+const projects = await getProjects();
+const featured = projects.filter((p) => p.data.featured);
+const shown = (featured.length ? featured : projects.filter((p) => statusOf(p) === 'active')).slice(0, 4);
+---
+
+<Base>
+  <section class="profile">
+    <div>
+      <h1>{a.name}</h1>
+      <p class="role">{a.position}<br />{a.department}, {a.institution}</p>
+      <p class="contact">
+        {a.office}<br />
+        <a href={`mailto:${a.email}`}>{a.email}</a>
+      </p>
+      <ul class="links">
+        {site.links.map((l) => (
+          <li><a href={l.href} rel="me noopener">{l.label}</a></li>
+        ))}
+      </ul>
+    </div>
+    <img src={a.photo} alt={`Photo of ${a.name}`} width="160" height="160" />
+  </section>
+
+  <section class="prose">
+    <About />
+  </section>
+
+  {shown.length > 0 && (
+    <section>
+      <div class="section-head">
+        <h2>{featured.length ? 'Featured projects' : 'Current projects'}</h2>
+        <a href="/projects/">All projects →</a>
+      </div>
+      <ul class="project-grid">
+        {shown.map((p) => <ProjectCard project={p} />)}
+      </ul>
+    </section>
+  )}
+
+  {selected.length > 0 && (
+    <section>
+      <div class="section-head">
+        <h2>Selected publications</h2>
+        <a href="/publications/">All publications →</a>
+      </div>
+      <ul class="pub-list">
+        {selected.map((p) => <PubItem pub={p} showYear />)}
+      </ul>
+    </section>
+  )}
+</Base>

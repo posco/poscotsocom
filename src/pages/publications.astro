@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import PubItem from '../components/PubItem.astro';
+import { getPublications, groupByYear, type PubKind } from '../lib/publications';
+
+const pubs = getPublications();
+const years = groupByYear(pubs);
+
+const counts = new Map<PubKind, number>();
+for (const p of pubs) counts.set(p.kind, (counts.get(p.kind) ?? 0) + 1);
+const KINDS: { kind: PubKind; label: string }[] = [
+  { kind: 'journal', label: 'Journal' },
+  { kind: 'conference', label: 'Conference' },
+  { kind: 'chapter', label: 'Chapter' },
+  { kind: 'report', label: 'Report' },
+  { kind: 'preprint', label: 'Preprint' },
+  { kind: 'patent', label: 'Patent' },
+  { kind: 'thesis', label: 'Thesis' },
+  { kind: 'other', label: 'Other' },
+];
+const filters = KINDS.filter((k) => counts.has(k.kind));
+---
+
+<Base title="Publications" description="Publications by Fung Po (Posco) Tso.">
+  <h1>Publications</h1>
+  <p>
+    {pubs.length} publications, {years[0]?.year}–{years.at(-1)?.year}. Each entry has DOI and BibTeX links; open
+    “Abstract” for a summary.
+  </p>
+
+  <div class="pub-tools" role="group" aria-label="Filter by type">
+    <button class="filter" data-kind="all" aria-pressed="true">All ({pubs.length})</button>
+    {filters.map((f) => (
+      <button class="filter" data-kind={f.kind} aria-pressed="false">
+        {f.label} ({counts.get(f.kind)})
+      </button>
+    ))}
+    <span class="count" id="count"></span>
+  </div>
+
+  {years.map(({ year, items }) => (
+    <section class="year" data-year={year}>
+      <h2>{year}</h2>
+      <ul class="pub-list">
+        {items.map((p) => <PubItem pub={p} />)}
+      </ul>
+    </section>
+  ))}
+
+  <script>
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.filter');
+    const pubs = document.querySelectorAll<HTMLElement>('.pub');
+    const years = document.querySelectorAll<HTMLElement>('.year');
+    const count = document.getElementById('count')!;
+
+    function apply(kind: string) {
+      let shown = 0;
+      pubs.forEach((p) => {
+        const on = kind === 'all' || p.dataset.kind === kind;
+        p.classList.toggle('hidden', !on);
+        if (on) shown++;
+      });
+      years.forEach((y) => y.classList.toggle('hidden', !y.querySelector('.pub:not(.hidden)')));
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+      count.textContent = kind === 'all' ? '' : `${shown} shown`;
+      history.replaceState(null, '', kind === 'all' ? location.pathname : `#${kind}`);
+    }
+    buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.kind!)));
+    const initial = location.hash.slice(1);
+    if ([...buttons].some((b) => b.dataset.kind === initial)) apply(initial);
+  </script>
+</Base>

@@ -1,0 +1,21 @@
+---
+import { period, statusOf, type Project } from '../lib/projects';
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const d = project.data;
+const status = statusOf(project);
+---
+
+<li class="card">
+  <h3><a href={`/projects/${project.id}/`}>{d.short ?? d.title}</a></h3>
+  {d.short && <p class="sub">{d.title}</p>}
+  <p>{d.summary}</p>
+  <div class="bottom">
+    <span class:list={['status', status]}>{status}</span>
+    {period(project) && <span class="sub">{period(project)}</span>}
+    {d.funder && <span class="sub">· {d.funder}</span>}
+  </div>
+</li>
